@@ -2,3 +2,9 @@ streamlit
 asyncio
 chromadb
 requests
+python-dotenv
+google-generativeai
+pyppeteer
+beautifulsoup4
+mcp[cli]
+playwright
