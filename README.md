@@ -73,4 +73,59 @@ The application will open in your web browser. It will automatically attempt to 
 -   MCP server processes are launched by the `MCPClient` (via `mcp.client.stdio.stdio_client`) and tracked by `MCPProcessManager`.
 -   The "Shutdown All Tool Servers" button in the sidebar attempts to gracefully stop all managed MCP server processes.
 -   Log verbosity from `MCPClient` is designed to be directly rendered as markdown in the chat, showing thoughts, tool calls, and results.
+
+## End-to-End (E2E) Testing
+
+The project includes an end-to-end test suite using Pytest and Playwright to verify key application flows.
+
+### Prerequisites for E2E Tests
+
+Before running the E2E tests, ensure you have:
+
+1.  **All Python dependencies installed:**
+    ```bash
+    pip install -r requirements.txt
+    ```
+    This includes `pytest` and `pytest-playwright`.
+
+2.  **Playwright browsers installed:**
+    The tests primarily use Chromium. Install it via:
+    ```bash
+    playwright install chromium
+    ```
+    (Alternatively, `playwright install` will install default browsers).
+
+3.  **Node.js and `npx`:**
+    Required for the Brave Search MCP server. Ensure Node.js is installed and `npx` is available in your system's PATH.
+
+4.  **`.env` File:**
+    A valid `.env` file must be present at the root of the project, containing:
+    ```
+    GEMINI_API_KEY=your_gemini_api_key_here
+    BRAVE_SEARCH_API_KEY=your_brave_search_api_key_here
+    ```
+
+5.  **Free Ports:** Ensure that the default port for Streamlit (8501) and any ports implicitly used by the MCP servers are free.
+
+### Running the E2E Tests
+
+To run the E2E tests, navigate to the project root directory in your terminal and execute:
+
+```bash
+pytest tests/test_e2e_bobnet.py
 ```
+
+Alternatively, if your tests are structured for discovery, you might be able to run all tests (including unit tests) with:
+
+```bash
+pytest
+```
+
+The E2E tests will:
+*   Automatically start the Streamlit application.
+*   Automatically start the Brave Search MCP server (via `npx`).
+*   Automatically start the Puppeteer MCP server (`scripts/puppeteer_mcp_server.py`).
+*   Interact with the application's UI using a headless browser.
+*   Automatically stop all started processes after the tests complete.
+
+Please be patient as these tests involve multiple process initializations and UI interactions, so they may take a few minutes to run. You will see output from Pytest indicating the status of each test.

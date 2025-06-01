@@ -8,3 +8,5 @@ pyppeteer
 beautifulsoup4
 mcp[cli]
 playwright
+pytest
+pytest-playwright
