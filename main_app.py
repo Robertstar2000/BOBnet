@@ -29,12 +29,26 @@ else:
 try:
     from utils.mcp_client import MCPClient, ToolServerConfig
     from utils.mcp_server_manager import MCPProcessManager
+    from agents import skills_agent, goals_agent # Import agent modules
 except ImportError as e:
-    st.error(f"Failed to import necessary modules (MCPClient, ToolServerConfig, MCPProcessManager). Error: {e}")
-    st.stop()
+    st.error(f"Failed to import necessary modules (MCP/Agent related). Error: {e}")
+    # To prevent app crash if agents are not found during dev, add dummy agent modules
+    if 'skills_agent' not in sys.modules:
+        class _dummy_skills_agent: async def run(self, **kwargs): st.warning("Skills agent module not found.")
+        skills_agent = _dummy_skills_agent()
+    if 'goals_agent' not in sys.modules:
+        class _dummy_goals_agent: def run(self, **kwargs): st.warning("Goals agent module not found.") # run is sync
+        goals_agent = _dummy_goals_agent()
+    # st.stop() # Or allow app to load with warnings
 except ValueError as e:
-    st.error(f"Configuration Error on import: {e}. Ensure GEMINI_API_KEY is set.")
-    st.stop()
+    st.error(f"Configuration Error on import (e.g. Gemini Key for MCPClient): {e}")
+    # Similar dummy setups if needed, or st.stop()
+    if 'skills_agent' not in sys.modules: class _dummy_skills_agent: async def run(self, **kwargs): st.warning("Skills agent module not found.");
+                                          skills_agent = _dummy_skills_agent()
+    if 'goals_agent' not in sys.modules:  class _dummy_goals_agent: def run(self, **kwargs): st.warning("Goals agent module not found.");
+                                          goals_agent = _dummy_goals_agent()
+    # st.stop()
+
 
 # Page Configuration
 st.set_page_config(page_title="BOBnet Core v2 - MCP Edition", layout="wide", initial_sidebar_state="auto")
@@ -207,78 +221,144 @@ if "mcp_system_initialized" not in st.session_state:
         st.session_state.tool_server_statuses = {}
 
 
-# --- Chat History Initialization & Display ---
-if "messages" not in st.session_state:
-    st.session_state.messages = [{"role": "assistant", "content": "Hi, I'm Bob Mils. How can I assist you today?"}]
-for msg in st.session_state.messages:
-    with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
+# --- Main Application Tabs ---
+tab1, tab2, tab3 = st.tabs([
+    "💬 Chat with Bob (MCP)",
+    "🛠️ Skills Agent Console",
+    "🎯 Goals Agent Console"
+])
 
-# --- Chat Input and Processing ---
-# Re-evaluate gemini_key_present for disabling chat input accurately based on current env state
-gemini_key_present_for_chat = bool(os.getenv("GEMINI_API_KEY"))
-chat_input_disabled = not gemini_key_present_for_chat or \
-                      not st.session_state.get("mcp_system_initialized", False) or \
-                      not st.session_state.get("mcp_client")
+with tab1:
+    st.header("Chat with Bob (Direct MCP Interaction)")
+    # --- Chat History Initialization & Display (existing logic) ---
+    if "messages" not in st.session_state:
+        st.session_state.messages = [{"role": "assistant", "content": "Hi, I'm Bob Mils. How can I assist you today?"}]
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
 
-if prompt := st.chat_input("What would you like to do or research?", disabled=chat_input_disabled):
-    st.session_state.messages.append({"role": "user", "content": prompt})
-    with st.chat_message("user"):
-        st.markdown(prompt)
+    # --- Chat Input and Processing (existing logic) ---
+    gemini_key_present_for_chat = bool(os.getenv("GEMINI_API_KEY"))
+    chat_input_disabled = not gemini_key_present_for_chat or \
+                          not st.session_state.get("mcp_system_initialized", False) or \
+                          not st.session_state.get("mcp_client")
 
-    with st.chat_message("assistant"):
-        message_placeholder = st.empty()
-        full_response = ""
-        if st.session_state.mcp_client:
-            with st.spinner("Bob is thinking... (using Gemini and tools)"):
-                try:
-                    # Ensure event loop is available for this thread
+    if prompt := st.chat_input("What would you like Bob to do or research?", disabled=chat_input_disabled, key="main_chat_input"):
+        st.session_state.messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+
+        with st.chat_message("assistant"):
+            message_placeholder = st.empty()
+            full_response = ""
+            if st.session_state.get("mcp_client"):
+                with st.spinner("Bob is thinking... (using Gemini and tools via MCPClient)"):
                     try:
                         loop = asyncio.get_event_loop()
                         if loop.is_closed():
                             loop = asyncio.new_event_loop()
                             asyncio.set_event_loop(loop)
-                    except RuntimeError: # No current event loop
-                        loop = asyncio.new_event_loop()
-                        asyncio.set_event_loop(loop)
 
-                    mcp_client_instance = st.session_state.mcp_client
-                    response_text = loop.run_until_complete(mcp_client_instance.process_query(prompt))
-                    full_response += response_text # response_text is now the detailed log
+                        mcp_client_instance = st.session_state.mcp_client
+                        response_text = loop.run_until_complete(mcp_client_instance.process_query(prompt))
+                        full_response += response_text
 
-                except Exception as e:
-                    error_message = f"🔴 Error processing your request: {e}"
-                    full_response += f"\n\n{error_message}" # Append to log if it exists
-                    tb_str = traceback.format_exc()
-                    # Display error in Streamlit UI as well for immediate visibility
-                    st.error(f"Detailed error during query processing: {tb_str}")
-                    print(f"Error in process_query: {tb_str}")
+                    except Exception as e:
+                        error_message = f"🔴 Error processing your request: {e}"
+                        full_response += f"\n\n{error_message}"
+                        tb_str = traceback.format_exc()
+                        st.error(f"Detailed error during query processing: {tb_str}")
+                        print(f"Error in process_query: {tb_str}")
 
-            # Display the log (which might contain error messages from mcp_client)
-            # Simpler display logic for assistant message in main_app.py:
-            # Assuming full_response is the detailed log from MCPClient.
-            # MCPClient's log should not contain "▌" anymore.
-            error_marker_critical = "🔴 Error"
-            error_marker_tool = "Error:" # General error marker used by MCPClient for tool/server issues
-            warning_marker = "Warning:"
+                error_marker_critical = "🔴 Error"
+                error_marker_tool = "Error:"
+                warning_marker = "Warning:"
 
-            if error_marker_critical in full_response:
-                message_placeholder.error(full_response)
-            elif error_marker_tool in full_response :
-                 message_placeholder.warning(full_response)
-            elif warning_marker in full_response:
-                message_placeholder.warning(full_response)
+                if error_marker_critical in full_response:
+                    message_placeholder.error(full_response)
+                elif error_marker_tool in full_response :
+                     message_placeholder.warning(full_response)
+                elif warning_marker in full_response:
+                    message_placeholder.warning(full_response)
+                else:
+                    message_placeholder.markdown(full_response)
             else:
-                message_placeholder.markdown(full_response)
-        else:
-            full_response = "MCP Client not available. Cannot process query."
-            st.error(full_response)
-            message_placeholder.error(full_response)
+                full_response = "MCP Client not available. Cannot process query."
+                st.error(full_response)
+                message_placeholder.error(full_response)
 
-    st.session_state.messages.append({"role": "assistant", "content": full_response})
+        st.session_state.messages.append({"role": "assistant", "content": full_response})
+
+with tab2:
+    st.header("Skills Agent Console")
+    if not st.session_state.get("mcp_system_initialized") or not st.session_state.get("mcp_client"):
+        st.warning("MCP system not initialized or MCP Client not available. Skills Agent cannot operate.")
+    else:
+        # Initialize session state for skills agent control if not present
+        if 'skills_agent_processing_active' not in st.session_state:
+            st.session_state.skills_agent_processing_active = False
+        if 'skills_agent_current_cycle' not in st.session_state:
+            st.session_state.skills_agent_current_cycle = 0
+        if 'skills_agent_max_cycles' not in st.session_state:
+            st.session_state.skills_agent_max_cycles = 50
+
+        st.subheader("Continuous Processing Control")
+
+        max_cycles_input = st.number_input(
+            "Max Processing Cycles:",
+            min_value=1,
+            max_value=1000,
+            value=st.session_state.skills_agent_max_cycles,
+            step=1,
+            key="skills_agent_max_cycles_input", # Unique key for the widget
+            help="Set the maximum number of task processing cycles the agent will run when started."
+        )
+        # Update session state when input changes (Streamlit handles this via key)
+        st.session_state.skills_agent_max_cycles = max_cycles_input
 
 
-# --- Shutdown Button (should be outside main flow, perhaps in sidebar always) ---
+        col1, col2 = st.columns(2)
+        with col1:
+            if st.button("▶️ Start Continuous Processing", key="start_skills_processing_btn", disabled=st.session_state.skills_agent_processing_active):
+                st.session_state.skills_agent_processing_active = True
+                st.session_state.skills_agent_current_cycle = 0
+                st.rerun()
+
+        with col2:
+            if st.button("⏹️ Stop Continuous Processing", key="stop_skills_processing_btn", disabled=not st.session_state.skills_agent_processing_active):
+                st.session_state.skills_agent_processing_active = False
+                st.rerun()
+
+        status_text = "Status: **Stopped**"
+        if st.session_state.skills_agent_processing_active:
+            status_text = f"Status: **Running** - Cycle {st.session_state.skills_agent_current_cycle}/{st.session_state.skills_agent_max_cycles}"
+        st.markdown(status_text)
+
+        st.markdown("---")
+        st.subheader("Skills Agent Log / Output")
+        skills_agent_feedback_container = st.container(height=400, border=True)
+
+        if st.session_state.skills_agent_processing_active:
+            mcp_client_instance = st.session_state.get("mcp_client")
+            if mcp_client_instance:
+                # This await should work in modern Streamlit's top-level script execution on rerun
+                await skills_agent.run(mcp_client=mcp_client_instance, ui_feedback_container=skills_agent_feedback_container)
+            else:
+                skills_agent_feedback_container.error("MCP Client not available for Skills Agent.")
+
+with tab3:
+    st.header("Goals Agent Console")
+    if not st.session_state.get("mcp_system_initialized"):
+        st.warning("MCP system not fully initialized. Goals Agent interaction might be limited if messaging system (DB) is affected.")
+    else:
+        try:
+            goals_agent.run() # goals_agent.run() is now synchronous
+        except Exception as e:
+            st.error(f"Error rendering Goals Agent Console: {e}")
+            traceback.print_exc()
+
+
+# --- Shutdown Button (remains in sidebar) ---
 if st.sidebar.button("Shutdown All Tool Servers", key="shutdown_button"):
     # Call client cleanup first
     if "mcp_client" in st.session_state and st.session_state.mcp_client:
