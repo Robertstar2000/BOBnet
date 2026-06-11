@@ -2,10 +2,7 @@
 import chromadb
 from chromadb.config import Settings
 
-client = chromadb.Client(Settings(
-    chroma_db_impl="duckdb+parquet",
-    persist_directory="logs/chroma_memory"
-))
+client = chromadb.PersistentClient(path="logs/chroma_memory")
 
 def get_collection(name="bobnet"):
     return client.get_or_create_collection(name=name)
