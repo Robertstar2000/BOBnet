@@ -2,6 +2,28 @@
 
 This guide describes the source at [c9ebc6f](https://github.com/Robertstar2000/BOBnet/tree/c9ebc6f8b9575fdb1aa090cb33a4294391c0bd54) plus the read-only context view. The suggested workflow below is a proposal.
 
+## Runtime map
+
+BOBnet has two entry points. `main_app.py` runs the interactive Streamlit UI; `evaluate_system.py` is a separate command-line source-pattern check. Neither entry point starts a background agent network.
+
+```mermaid
+flowchart TD
+    User[Browser user] --> App[main_app.py / Streamlit]
+    App --> Context[Project context<br/>read-only index]
+    App --> Fixed[Goals, Ethics, Personality<br/>fixed displays]
+    App --> Skills[Skills<br/>simulated dispatch]
+    Skills --> Manager[utils/agent_manager.py]
+    App --> Improve[Self Improvement]
+    Improve --> Source[agents/skills_agent.py]
+    Improve --> Log[logs/system.log]
+    Improve --> Memory[logs/chroma_memory]
+    App --> Replica[Replication]
+    Replica --> Copy[replica_instance/]
+    Eval[evaluate_system.py] --> AgentSource[agent source files]
+```
+
+The arrows show calls or file access, not communication among autonomous services. In particular, the six sidebar views do not form a pipeline: Streamlit runs the selected view, and no shared task object carries output to another view. `shared_memory.json` is tracked but unused by these paths.
+
 ## Follow a request
 
 [main_app.py](../main_app.py) maps six sidebar names to asynchronous run functions. It awaits one selection. Streamlit can rerun the script after a widget changes. A short asynchronous sleep simulates work in several views. The views do not automatically pass results to each other.
