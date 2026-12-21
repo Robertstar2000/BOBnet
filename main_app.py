@@ -2,6 +2,7 @@
 import streamlit as st
 from agents import goals_agent, ethics_agent, skills_agent, personality_agent, self_improvement_agent, replication_agent
 import asyncio
+from utils.project_context import render_context
 
 st.set_page_config(page_title="BOBnet Core Agent System", layout="wide")
 st.title("BOBnet Core Agent System")
@@ -15,9 +16,12 @@ tabs = {
     "Replication": replication_agent.run
 }
 
-selection = st.sidebar.radio("Choose Agent", list(tabs.keys()))
+selection = st.sidebar.radio("Choose Agent", [*tabs, "Project context"])
 
 async def main():
-    await tabs[selection]()
+    if selection == "Project context":
+        render_context(st)
+    else:
+        await tabs[selection]()
 
 asyncio.run(main())
