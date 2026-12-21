@@ -1,0 +1,13 @@
+# Runtime state and generated copies — never commit
+logs/
+replica_instance/
+__pycache__/
+*.pyc
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Editor / office lock files
+~$*
