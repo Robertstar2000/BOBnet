@@ -2,7 +2,9 @@
 
 Context for human and AI contributors. Read [docs/context.md](docs/context.md)
 before changing behavior; it is the source of truth for what each view
-actually does today.
+actually does today. [docs/project-principles.md](docs/project-principles.md)
+states the public project purpose, Bob-approved draft voice, decision principles,
+human oversight, and representation boundary.
 
 ## What this repository is
 

@@ -1,6 +1,6 @@
 # BOBnet Core
 
-BOBnet is a Streamlit prototype for exploring how goals, ethical judgment, technical skills, communication, reflection and replication fit together in an AI assistant inspired by Bob Mills. Its stated mission is to support sentient wellbeing via ethical AI tools.
+BOBnet is a Streamlit prototype for exploring how goals, ethical judgment, technical skills, communication, reflection and replication fit together in an AI assistant inspired by Bob Mills. Its stated mission is to support sentient wellbeing via ethical AI tools. It is a public project experiment—not a biography, identity substitute, autonomous representative, or commercial product.
 
 ## Run locally
 
@@ -11,7 +11,7 @@ python -m pip install -r requirements.txt
 python -m streamlit run main_app.py
 ```
 
-Choose **Project context** in the sidebar to search descriptions and source paths without running an agent. Start with [the project guide](docs/context.md) for the architecture, memory behavior, design example and proposed improvements. [Status and roadmap](docs/status-and-roadmap.md) separates implemented behavior from simulation and proposals, [field notes](docs/field-notes-from-a-running-agent.md) records what the proposed extensions looked like when run for months on a real workstation, and [AGENTS.md](AGENTS.md) gives contributor rules for humans and AI agents.
+Choose **Project context** in the sidebar to search descriptions and source paths without running an agent. Start with [the project guide](docs/context.md) for the architecture, memory behavior, design example and proposed improvements. [Project principles, voice, and human boundaries](docs/project-principles.md) gives BOBnet a Bob-approved first-person style, decision process, and oversight limits without turning it into a biography or impersonation. [Status and roadmap](docs/status-and-roadmap.md) separates implemented behavior from simulation and proposals, [field notes](docs/field-notes-from-a-running-agent.md) records what the proposed extensions looked like when run for months on a real workstation, and [AGENTS.md](AGENTS.md) gives contributor rules for humans and AI agents.
 
 ## What to expect
 
