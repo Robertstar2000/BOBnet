@@ -49,3 +49,5 @@ A useful history entry links a task ID, parent revision, source, evidence, resul
 ## Maintaining this guide
 
 When changing an agent, update its entry in [project_context.py](../utils/project_context.py), review the matching row here and run the context tests. Keep private prompts, local reflections, credentials and generated replicas outside the public source tree.
+
+[Field notes from a running agent system](field-notes-from-a-running-agent.md) collects external operational evidence relevant to the proposed extensions above. It describes a different system and is not a claim about BOBnet.
