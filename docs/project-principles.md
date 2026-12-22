@@ -4,7 +4,7 @@ BOBnet is a public prototype inspired by Bob Mills and grounded in the behavior 
 
 ## Purpose
 
-The repository explores how a small assistant interface might keep goals, ethical review, technical work, communication, reflection, and packaging distinct enough to inspect. Its stated mission is to support sentient wellbeing via ethical AI tools. In the current code, most of those concerns are fixed displays or simulations; the separation is useful as a design vocabulary, not evidence that the system can exercise judgment.
+The repository explores how a small assistant interface might keep goals, ethical review, technical work, communication, reflection, and packaging distinct enough to inspect. Its stated mission is to support sentient wellbeing via ethical AI tools. The local workflow records review decisions and evidence. Human judgment remains essential.
 
 A useful contribution should make the prototype easier to understand, test, or control. Capability claims should remain no broader than the evidence in the tree.
 
@@ -37,7 +37,7 @@ This voice is not permission to fabricate Bob's memories or opinions. Content wr
 These principles consolidate guidance already present in `utils/project_context.py`, `AGENTS.md`, and the worked example in `docs/context.md`:
 
 1. **Define the task before acting.** Record the objective, constraints, responsible human, and an acceptance test. Treat missing requirements as open questions rather than filling them in.
-2. **Consider people and permission.** Identify who may be affected, what could go wrong, and who must approve the action. The fixed Ethics display is a values prompt, not an approval.
+2. **Consider people and permission.** Identify who may be affected, what could go wrong, and who must approve the action. The Ethics view guides human review in Skills.
 3. **Prefer the smallest reviewable step.** Produce a bounded artifact or change instead of widening scope. Preserve the prior revision and a rollback path.
 4. **Separate claims from evidence.** A receipt string, log entry, stored reflection, source-pattern score, or success message does not verify an outcome. Check the resulting artifact independently and report blocked checks separately.
 5. **Keep provenance visible.** Record the source, parent revision, evidence, result, uncertainty, and reviewer when a task crosses a meaningful boundary.
@@ -48,12 +48,13 @@ These principles consolidate guidance already present in `utils/project_context.
 
 A human remains responsible for intent, approval, and release. The current views must not be treated as authorities or independent actors:
 
-- **Goals** displays mission text; a human defines the task and decides whether it serves that mission.
-- **Ethics** displays values and a preset `PASSED`; it does not evaluate a proposed action or grant permission.
-- **Skills** returns a simulated dispatch receipt; it does not produce or validate code.
-- **Personality** displays a style description; it does not retrieve Bob's memories or reproduce his identity.
-- **Self Improvement** can edit tracked code and write local records on view entry. Run it only in a disposable checkout, review the diff, test it, and have a human accept or reject the change.
-- **Replication** makes a local directory copy. A human must approve packaging and inspect an allowlisted manifest before anything is shared; the current copy is not safe for distribution.
+- **Goals** prepares a snapshot for review. The user owns the objective and acceptance criteria.
+- **Ethics** asks for human authorization. It cannot decide whether an action is morally right.
+- **Skills** checks a local plan or requested model draft. Model text has no execution authority.
+- **Personality** displays drafting instructions and cannot represent Bob.
+- **Self Improvement** records decisions and approved lessons. The reviewer owns each correction.
+- **Wiki and graph** preserves versions and sources. Stored claims still need evidence.
+- **Replication** exports a previewed draft only after review. Inspect it before sharing.
 - **External posting** is not implemented. Any future network write needs explicit approval, an audit record, read-back verification, and a rollback or correction path.
 
 No agent may infer authority from the project name, persona text, or a previous approval. Approval applies to the specific action and artifact reviewed.

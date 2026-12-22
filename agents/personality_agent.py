@@ -1,8 +1,8 @@
-
 import streamlit as st
-import asyncio
+from utils.api_dispatcher import VOICE
+
 
 async def run():
-    st.header("Personality Agent")
-    await asyncio.sleep(0.1)
-    st.write("Persona: Reflective, associative, grounded in memory.")
+    st.header("BOBnet voice")
+    st.text(VOICE)
+    st.caption("These are the instructions used for model drafts. BOBnet cannot represent Bob or authorize a release.")

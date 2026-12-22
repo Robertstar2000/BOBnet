@@ -1,0 +1,60 @@
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+try:
+    from streamlit.testing.v1 import AppTest
+except ImportError:
+    AppTest = None
+
+
+@unittest.skipUnless(AppTest, "Install requirements.txt for Streamlit testing")
+class Interface(unittest.TestCase):
+    def test_complete_session(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, BOBNET_HOME=tmp):
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "main_app.py")).run()
+            def view(name):
+                app.sidebar.radio[0].set_value(name).run()
+                self.assertFalse(app.exception)
+            def submit():
+                app.button[0].click().run()
+                self.assertFalse(app.exception)
+                self.assertFalse(app.error)
+            app.checkbox[0].check().run()
+            submit()
+            view("Skills")
+            app.checkbox[1].check()
+            submit()
+            self.assertIn("FAIL", str([t.value for t in app.text]))
+            view("Self Improvement")
+            app.text_input[0].set_value("Reviewer")
+            app.text_area[0].set_value("Reduce bracket mass")
+            submit()
+            view("Goals")
+            app.selectbox[0].set_value(1).run()
+            app.text_area[4].set_value("6,4")
+            submit()
+            view("Skills")
+            app.checkbox[1].check()
+            submit()
+            self.assertIn("Reduce bracket mass", str([t.value for t in app.text]))
+            view("Self Improvement")
+            app.radio[0].set_value("Adopt")
+            app.text_input[0].set_value("Reviewer")
+            app.text_area[0].set_value("Check fixture mass")
+            submit()
+            view("Wiki and graph")
+            self.assertIn("Check fixture mass", [x.value for x in app.text])
+            app.text_input[1].set_value("Fixture notes")
+            app.text_area[0].set_value("Engineering draft")
+            app.text_input[2].set_value("Drawing A")
+            app.text_input[3].set_value("Engineer")
+            submit()
+            self.assertIn("Engineering draft", [x.value for x in app.text])
+            view("Replication")
+            app.checkbox[0].check().run()
+            self.assertEqual(len(app.get("download_button")),1)
+            for name in ("Ethics", "Personality", "Project context"):
+                view(name)

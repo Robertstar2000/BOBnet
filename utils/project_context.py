@@ -3,33 +3,38 @@
 AGENTS = {
     "Goals": (
         "agents/goals_agent.py",
-        "Displays the mission to support sentient wellbeing via ethical AI tools.",
-        "For a new task, record the objective, constraints, owner and acceptance test.",
+        "Prepare a task, measurable acceptance test, impact review and optional wiki citation.",
+        "Use a consistent unit for the budget.",
+    ),
+    "Wiki and graph": (
+        "agents/wiki_agent.py",
+        "Search SQLite pages, edit versions and trace links between decisions and runs.",
+        "Follow historical references before reusing a source.",
     ),
     "Ethics": (
         "agents/ethics_agent.py",
-        "Displays Integrity, Empathy, Responsibility and Justice. PASSED is fixed text.",
-        "Identify affected people, risks and required permission before taking action.",
+        "Shows impact and provides the required human review controls in Skills.",
+        "Review rights, affected people and risks.",
     ),
     "Skills": (
         "agents/skills_agent.py",
-        "Sends generate_code to a simulated dispatcher. It returns text without generating code.",
-        "Specify the tool, expected artifact and an independent way to check the result.",
+        "Run local checks or request a consented model draft and save a revision.",
+        "Inspect arithmetic separately from the proposed answer.",
     ),
     "Personality": (
         "agents/personality_agent.py",
-        "Displays a fixed description of a reflective, associative persona.",
-        "Use plain language, acknowledge uncertainty and separate observations from proposals.",
+        "Displays BOBnet drafting instructions.",
+        "Review the output for assumptions and uncertainty.",
     ),
     "Self Improvement": (
         "agents/self_improvement_agent.py",
-        "Opening this view can rewrite skills_agent.py, append a log and store a reflection in ChromaDB memory. The 85% value is hard-coded.",
-        "Review the diff and rerun a fixed test case. Record measured results and keep a rollback point.",
+        "Compare revisions, record decisions and search project memory.",
+        "Adopt supported lessons only. Withdraw obsolete guidance.",
     ),
     "Replication": (
         "agents/replication_agent.py",
-        "Checks two source phrases. Spawn Replica replaces replica_instance/ with a local copy and writes a manifest. No container starts.",
-        "Use a clean disposable checkout. Inspect the copy for credentials, Git history and private files before sharing.",
+        "Preview and download one adopted draft as JSON.",
+        "Check the contents for private information before sharing.",
     ),
 }
 

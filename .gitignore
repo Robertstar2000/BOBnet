@@ -11,3 +11,11 @@ __pycache__/
 
 # Editor / office lock files
 ~$*
+
+# Local BOBnet journals
+*.db
+*.db-*
+*.sqlite*
+.bobnet/
+.venv/
+.streamlit/secrets.toml

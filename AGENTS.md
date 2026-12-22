@@ -13,20 +13,9 @@ personality, self-improvement, and replication might fit together in an
 assistant inspired by Bob Mills. The stated mission is to support sentient
 wellbeing via ethical AI tools.
 
-It is a prototype, not a deployed agent system:
-
-- No model inference runs in the current flow. Goals, Ethics, and Personality
-  display fixed text; Skills simulates dispatch and returns a receipt string.
-- Ethics shows a preset `PASSED`. No proposed action is evaluated.
-- Self Improvement can rewrite tracked source (`agents/skills_agent.py`),
-  append to `logs/system.log`, and store a reflection in ChromaDB as soon as
-  the view opens. Its 85% success rate is hard-coded, not measured.
-- Replication copies the working directory to `replica_instance/` after two
-  source-phrase checks. No container or running instance is created, and the
-  copy can include `.git`, environment files, and private data.
-- `evaluate_system.py` scores source-code patterns (up to 10.0). A high score
-  does not establish task accuracy, ethical compliance, or deployment
-  readiness.
+This is a local single-user assistant. See docs/context.md for current behavior.
+Model drafting requires consent. A human reviewer controls lesson adoption and export.
+Never reintroduce automatic source edits, unrestricted directory copying or simulated success.
 
 Do not describe simulated behavior as implemented capability in code, docs,
 or commit messages. Label proposals as proposals.
@@ -39,8 +28,7 @@ or commit messages. Label proposals as proposals.
   substitute for checking `git status`.
 - Do not add shared hosting, external posting, or autonomous file writes
   without an explicit approval gate, an audit record, and a rollback path.
-  `utils/api_dispatcher.py` currently only prints and returns a queued
-  status; keep sensitive text out of it.
+  The model adapter only receives reviewed context. Keep secrets out of prompts.
 - Before sharing a replica or any packaged copy, inspect the manifest
   against the actual files and remove Git history and private data.
 
@@ -60,21 +48,12 @@ Run the context tests before committing:
 python -m unittest discover -s tests -v
 ```
 
-These tests use only the standard library; they do not need ChromaDB, model
-credentials, or a running Streamlit server. Note that importing the agent
-modules in the app initializes the ChromaDB client, so the read-only context
-view is read-only in behavior, not in import side effects.
+Install requirements.txt for the Streamlit interface test. Core tests use the
+standard library. Run against temporary journals with synthetic data. Keep project
+boundaries, historical citations, invalidation and explicit consent covered by tests.
 
 ## Conventions
 
-- Agent views live in `agents/`, each exposing an async `run()` mapped from
-  the sidebar names in `main_app.py`. Views do not pass results to each
-  other automatically; a handoff between agents is a proposed extension
-  (see the worked example in `docs/context.md`), not current behavior.
-- Persistence is split: `logs/system.log` (append-only text),
-  `logs/chroma_memory` (ChromaDB collection `bobnet`, three results per
-  search), and `shared_memory.json` (currently `{}` and not read or written
-  by the agent path). A stored reflection records a claim, not a measurement.
-- Memory IDs use Python's built-in `hash()`, which can differ between
-  processes, so identical content may be stored more than once across
-  restarts. Fix this before relying on deduplication.
+Agent views expose async run() in agents/ and are registered in main_app.py.
+SQLite lives under BOBNET_HOME or ~/.bobnet. Never commit a journal. Schema and
+graph queries live in utils/wiki.py and review transactions in utils/memory_store.py.

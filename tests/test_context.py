@@ -22,9 +22,9 @@ class ContextTests(unittest.TestCase):
                                 and n.name == handler.attr for n in module.body))
 
     def test_search(self):
-        self.assertEqual(len(list(find_agents(" "))), 6)
-        self.assertEqual([r[0] for r in find_agents("CHROMAdb skills")],
-                         ["Self Improvement"])
+        self.assertEqual(len(list(find_agents(" "))), 7)
+        self.assertEqual([r[0] for r in find_agents("SQLite versions")],
+                         ["Wiki and graph"])
         self.assertEqual([r[0] for r in find_agents("memory")], ["Self Improvement"])
         self.assertEqual(list(find_agents("unrelated-query")), [])
 
@@ -37,6 +37,7 @@ class ContextTests(unittest.TestCase):
 
     def test_read_only_sidebar(self):
         ui, agents = Mock(), Mock()
+        ui.session_state = {"project": "Default"}
         ui.sidebar.radio.return_value = "Project context"
         ui.text_input.return_value = ""
         handlers = []
@@ -47,6 +48,6 @@ class ContextTests(unittest.TestCase):
         with patch.dict(sys.modules, {"streamlit": ui, "agents": agents}):
             runpy.run_path("main_app.py")
         self.assertIn("Project context", ui.sidebar.radio.call_args.args[1])
-        self.assertEqual(ui.subheader.call_count, 6)
+        self.assertEqual(ui.subheader.call_count, 7)
         for handler in handlers:
             handler.assert_not_called()

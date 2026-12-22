@@ -1,4 +1,2 @@
-streamlit
-asyncio
-chromadb
-requests
+streamlit>=1.42,<2
+graphviz>=0.20

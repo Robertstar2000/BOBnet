@@ -1,28 +1,32 @@
-# BOBnet Core
+# BOBnet 2.0
 
-BOBnet is a Streamlit prototype for exploring how goals, ethical judgment, technical skills, communication, reflection and replication fit together in an AI assistant inspired by Bob Mills. Its stated mission is to support sentient wellbeing via ethical AI tools. It is a public project experiment—not a biography, identity substitute, autonomous representative, or commercial product.
+BOBnet is a local, single-user Streamlit assistant inspired by Bob Mills. Its mission is to support sentient wellbeing through ethical AI tools. It records goals, checks drafts, links evidence in a SQLite wiki and reuses lessons that a human reviewer adopts. BOBnet cannot speak or approve work on Bob’s behalf.
 
-## Run locally
+## Start
 
-Use a disposable checkout with no secrets. From the repository root, create and activate a Python virtual environment, then run
+Use Python 3.11 or 3.12 in an activated virtual environment. From the repository root run
 
 ```sh
 python -m pip install -r requirements.txt
-python -m streamlit run main_app.py
+python evaluate_system.py
+python -m streamlit run main_app.py --server.address 127.0.0.1
 ```
 
-Choose **Project context** in the sidebar to search descriptions and source paths without running an agent. Start with [the project guide](docs/context.md) for the architecture, memory behavior, design example and proposed improvements. [Project principles, voice, and human boundaries](docs/project-principles.md) gives BOBnet a Bob-approved first-person style, decision process, and oversight limits without turning it into a biography or impersonation. [Status and roadmap](docs/status-and-roadmap.md) separates implemented behavior from simulation and proposals, [field notes](docs/field-notes-from-a-running-agent.md) records what the proposed extensions looked like when run for months on a real workstation, and [AGENTS.md](AGENTS.md) gives contributor rules for humans and AI agents.
+Local planning works without credentials. For optional model drafting set OPENAI_API_KEY and BOBNET_MODEL in the launching process. Use a model available to your account that accepts text through the Responses API. Do not put credentials in a project, a wiki page or source control.
 
-## What to expect
+## Try a complete review
 
-The sidebar runs one selected view per Streamlit rerun. Goals and Personality show fixed descriptions. Ethics displays a preset pass message. Skills simulates dispatch. No model inference or background team of agents runs in this flow.
+1. In Goals select the 10 kg example and prepare the snapshot.
+2. In Skills inspect the data, confirm the review and run locally. The 6 kg and 5 kg allocations exceed the limit by 1 kg.
+3. In Self Improvement select Revise, identify the reviewer and describe what must change.
+4. In Goals select that revision and change the example quantities to 6,4. Prepare and rerun in Skills. Inspect the new result and compare it with the parent.
+5. Adopt a supported lesson in Self Improvement. Open Wiki and graph to see the page, decision and run together. Create a linked page or cite a page in another goal.
+6. Preview the adopted draft under Replication before downloading JSON. Withdraw a decision to remove the lesson from future recall.
 
-- **Self Improvement** can edit tracked Python source as soon as the view opens. It also logs a reflection and attempts to save it locally. Use a clean working tree and inspect changes with `git diff`.
-- **Replication** replaces an existing local replica directory when you click Spawn Replica. Its success message does not establish that a running instance exists. The copy can include sensitive files.
-- **Evaluation** inspects source patterns. A high score does not establish task accuracy, ethical compliance or deployment readiness.
+## Privacy and continuity
 
-Keep this prototype on a trusted machine. Review file writes and access controls before considering shared hosting.
+The local journal defaults to `~/.bobnet/journal.db`. Set BOBNET_HOME to choose a different data directory. The file contains plaintext drafts, sources, review notes and historical versions. Protect it with local account permissions. Back up the directory with BOBnet stopped. Old ChromaDB data remains untouched and is not imported. Project names group records within one trusted account. Anyone with access to this instance can view all projects.
 
-## Verify context
+Model requests require an explicit choice in Skills. The displayed context can include wiki text, authors, reviewer guidance and prior lessons. Review it before sending. No model call is required for the walkthrough. Arithmetic checks assume consistent units. A passing result gives no assurance of factual accuracy or physical safety.
 
-`python -m unittest discover -s tests -v` checks the context index, search and sidebar integration using the standard library. These checks do not require ChromaDB, model credentials or a running Streamlit server.
+[Architecture and wiki](docs/context.md) · [Project principles](docs/project-principles.md) · [Status](docs/status-and-roadmap.md) · [Field notes](docs/field-notes-from-a-running-agent.md)
