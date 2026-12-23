@@ -3,12 +3,12 @@
 AGENTS = {
     "Goals": (
         "agents/goals_agent.py",
-        "Prepare a task, measurable acceptance test, impact review and optional wiki citation.",
+        "Prepare a task, measurable acceptance test, impact review and optional wiki citation with ranked lessons.",
         "Use a consistent unit for the budget.",
     ),
     "Wiki and graph": (
         "agents/wiki_agent.py",
-        "Search SQLite pages, edit versions and trace links between decisions and runs.",
+        "Search SQLite pages, edit versions and trace links between decisions, ratings and runs.",
         "Follow historical references before reusing a source.",
     ),
     "Ethics": (
@@ -18,7 +18,7 @@ AGENTS = {
     ),
     "Skills": (
         "agents/skills_agent.py",
-        "Run local checks or request a consented model draft and save a revision.",
+        "Inspect ranked evidence and budget options, then run locally or request a model draft.",
         "Inspect arithmetic separately from the proposed answer.",
     ),
     "Personality": (
@@ -28,7 +28,7 @@ AGENTS = {
     ),
     "Self Improvement": (
         "agents/self_improvement_agent.py",
-        "Compare revisions, record decisions and search project memory.",
+        "Rate lessons, compare revisions, record decisions and search project memory.",
         "Adopt supported lessons only. Withdraw obsolete guidance.",
     ),
     "Replication": (

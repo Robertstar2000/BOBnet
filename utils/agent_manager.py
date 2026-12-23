@@ -2,7 +2,7 @@
 from fractions import Fraction
 import re
 
-from utils import api_dispatcher
+from utils import api_dispatcher, learning
 
 
 def budget(items, limit):
@@ -36,15 +36,12 @@ def evaluate(context, answer, required):
 def run(context, required, authorized, online=False, consent=False):
     if not authorized or (online and not consent):
         raise ValueError("Human review or model consent missing.")
+    context = dict(context, guidance=learning.guidance(context))
     if online:
         model, answer = api_dispatcher.draft(context)
     else:
-        model = "Local checklist"
-        b = context["budget"]
-        action = "Collect measurements and compare with the acceptance test."
-        if b:
-            action = ("Check the remaining margin against uncertainty." if b["within_limit"]
-                      else "Reduce allocations by at least " + str(-Fraction(b["margin"])) + " and retest.")
+        model = "Local reasoning"
+        action = "\n".join(context["guidance"])
         if context.get("page"):
             action += "\nWiki source · " + context["page"]["body"]
         answer = "\n".join([action, "Evidence: " + context["source"],

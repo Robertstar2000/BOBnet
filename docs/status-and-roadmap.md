@@ -1,4 +1,4 @@
-# BOBnet 2.0 status
+# BOBnet 2.1 status
 
 The first working loop covers goal preparation, a human decision about permission, optional model drafting, deterministic checks, versioned feedback, SQLite graph traversal and reviewed JSON export.
 
@@ -6,7 +6,7 @@ The first working loop covers goal preparation, a human decision about permissio
 
 - Run the model adapter with a configured account before relying on its answers. Tests use synthetic provider responses.
 - Compare proposed answers against independent reference cases. The current pass count covers configured checks only. It cannot estimate overall intelligence or engineering reliability.
-- Measure retrieval quality as the wiki grows. The current lexical match can miss synonyms and retrieve irrelevant notes.
+- Measure retrieval quality as the wiki grows. Ranking combines lexical matches, wiki links and human feedback. It can miss synonyms and retrieve irrelevant notes.
 - Evaluate multi-user isolation, identity verification and data retention before considering any shared deployment. The supported environment is one trusted local user.
 
 ## Scope of improvement

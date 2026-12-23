@@ -37,7 +37,7 @@ async def run():
         if st.button("Prepare for review", type="primary"):
             try:
                 context = manager.prepare(goal, test, source, impact, items, limit,
-                                          store.recall(db, project, goal), feedback)
+                                          store.recall(db, project, goal, pages.get(citation)), feedback)
             except ValueError as error:
                 st.error(str(error))
                 return

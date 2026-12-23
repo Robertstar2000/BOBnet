@@ -2,9 +2,8 @@
 import json
 import os
 from pathlib import Path
-import re
 import sqlite3
-from utils import wiki
+from utils import wiki, learning
 
 
 def connect(path=None):
@@ -24,6 +23,7 @@ def connect(path=None):
       note TEXT NOT NULL, reviewer TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
     """)
     db.executescript(wiki.SCHEMA)
+    db.executescript(learning.SCHEMA)
     return db
 
 
@@ -36,18 +36,8 @@ def history(db, project):
       WHERE r.project=? ORDER BY r.id DESC""", (project,))]
 
 
-def recall(db, project, query):
-    words = lambda s: set(re.findall(r"\w{3,}", s.casefold()))
-    terms = words(query)
-    matches = []
-    for row in history(db, project):
-        if row["verdict"] != "Adopt" or row["outdated"]:
-            continue
-        overlap = terms & words(row["data"]["goal"] + " " + row["note"])
-        if overlap:
-            matches.append((len(overlap), row["id"], row["note"], row["seq"]))
-    return [{"run": i, "lesson": note, "review": seq}
-            for _, i, note, seq in sorted(matches, reverse=True)[:3]]
+def recall(db, project, query, page=None):
+    return learning.rank(db, project, history(db, project), query, page)
 
 
 def save(db, project, parent, data):
@@ -57,13 +47,13 @@ def save(db, project, parent, data):
         if parent is not None and not any(r["id"] == parent for r in rows):
             raise ValueError("Parent must belong to this project.")
         validate_page(db, project, data.get("page"))
-        if data["memory"] != recall(db, project, data["goal"]):
+        if data["memory"] != recall(db, project, data["goal"], data.get("page")):
             raise ValueError("Memory changed. Refresh before saving.")
         return db.execute("INSERT INTO runs(project,parent,data) VALUES(?,?,?)",
                           (project, parent, json.dumps(data))).lastrowid
 
 
-def review(db, project, run, verdict, note, reviewer):
+def review(db, project, run, verdict, note, reviewer, ratings=None):
     if verdict not in ("Adopt", "Revise", "Withdraw") or not note.strip() or not reviewer.strip():
         raise ValueError("Supply a decision, feedback and reviewer.")
     with db:
@@ -73,6 +63,9 @@ def review(db, project, run, verdict, note, reviewer):
             raise ValueError("Resolve failed checks or outdated sources in a new revision before adoption.")
         event = db.execute("INSERT INTO reviews(run,verdict,note,reviewer) VALUES(?,?,?,?)",
                    (run, verdict, note.strip(), reviewer.strip()))
+        if ratings and (verdict == "Withdraw" or row["outdated"]):
+            raise ValueError("Only active revisions can supply ratings.")
+        learning.record(db, row, event.lastrowid, ratings or {})
         if verdict == "Adopt":
             validate_page(db, project, row["data"].get("page"))
             title = f"Lesson #{run}"

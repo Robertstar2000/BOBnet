@@ -1,6 +1,7 @@
 import streamlit as st
 from agents.ethics_agent import review
 from utils import agent_manager as manager, memory_store as store
+from utils.learning import guidance
 from utils.workspace import workspace, display, choose
 
 
@@ -11,7 +12,15 @@ async def run():
         if pending and pending[0] == project:
             _, parent, context, required = pending
             st.write("Prepared snapshot · return to Goals and prepare again to change it.")
-            st.json(context)
+            st.subheader("Suggested checks")
+            for step in guidance(context):
+                st.text(step)
+            for m in context["memory"]:
+                st.text(f"R{m['run']} · {m['lesson']}")
+                st.caption(f"Words in common: {', '.join(m['matched']) or 'none'} · "
+                           f"Wiki distance: {m['hops'] if m['hops'] is not None else 'unlinked'} · "
+                           f"Helpful: {m['helpful']} · Unhelpful: {m['unhelpful']}")
+            st.json(dict(context, guidance=guidance(context)))
             st.text("Local term checks · " + (required or "None"))
             online = st.checkbox("Use OpenAI for this draft")
             with st.form("approval-" + str(online), clear_on_submit=True):
@@ -21,7 +30,7 @@ async def run():
                 try:
                     with st.spinner("Checking the brief and preparing the draft"):
                         store.validate_page(db, project, context.get("page"))
-                        if context["memory"] != store.recall(db, project, context["goal"]):
+                        if context["memory"] != store.recall(db, project, context["goal"], context.get("page")):
                             raise ValueError("Memory changed. Prepare the task again.")
                         result = manager.run(context, required, allowed, online, consent)
                         ident = store.save(db, project, parent, result)

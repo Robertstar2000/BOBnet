@@ -1,15 +1,15 @@
-# How BOBnet 2.0 works
+# How BOBnet 2.1 works
 
 [main_app.py](../main_app.py) selects a Streamlit view. The views share a pending snapshot in session state and a permanent SQLite journal. The workflow borrows staged review, evidence links and revision tracking from the public [Master-Developer](https://github.com/Robertstar2000/Master-Developer) design. No external application is connected.
 
 | View | Implementation | Handoff |
 | --- | --- | --- |
-| Goals | [goals_agent.py](../agents/goals_agent.py) | Prepares an unsaved task, optionally from a parent revision, with acceptance test, source, impact, a wiki page and up to three prior lessons. |
-| Wiki and graph | [wiki_agent.py](../agents/wiki_agent.py) | Searches current pages, saves linked revisions and traces historical dependencies. |
+| Goals | [goals_agent.py](../agents/goals_agent.py) | Prepares an unsaved task, optionally from a parent revision, with acceptance test, source, impact, a wiki page and up to three ranked prior lessons. |
+| Wiki and graph | [wiki_agent.py](../agents/wiki_agent.py) | Searches current pages, saves linked revisions and traces dependencies and active feedback links. |
 | Ethics | [ethics_agent.py](../agents/ethics_agent.py) | Displays impact and supplies the approval controls used in Skills. The human makes the judgment. |
-| Skills | [skills_agent.py](../agents/skills_agent.py) | Runs a local checklist or optional OpenAI draft, checks the result and saves the approved run request and its output. |
+| Skills | [skills_agent.py](../agents/skills_agent.py) | Explains retrieval and budget options. Runs a local assessment or optional OpenAI draft, checks the result and saves the approved run request and its output. |
 | Personality | [personality_agent.py](../agents/personality_agent.py) | Displays the model instructions for plain language, uncertainty and human ownership. |
-| Self Improvement | [self_improvement_agent.py](../agents/self_improvement_agent.py) | Compares revisions and records decisions. Only Adopt adds a lesson to the wiki. No source edits occur. |
+| Self Improvement | [self_improvement_agent.py](../agents/self_improvement_agent.py) | Compares revisions, rates lessons and records decisions. Only Adopt adds a lesson to the wiki. No source edits occur. |
 | Replication | [replication_agent.py](../agents/replication_agent.py) | Previews a limited JSON package for a current adopted run. Downloads require confirmation. No directory copy, deployment or posting occurs. |
 | Project context | [project_context.py](../utils/project_context.py) | Searches the public guide without reading the private journal. |
 
@@ -24,7 +24,17 @@
 
 Choose a starting version to restore earlier manual content as a new revision. Archiving keeps the old records. A changed page or superseded decision marks dependent links, citations and learned results outdated. This propagates through dependent decisions and lesson pages. A revision link alone preserves history without invalidating a new check. Relink stale manual pages to current sources and rerun affected tasks. To undo adoption, record Withdraw. Previously downloaded files cannot be recalled.
 
-Search uses case-insensitive terms. Recall ranks current adopted notes by shared words of at least three characters with the new goal, breaking ties by newest run. Manual pages require explicit selection. The full selected page and retrieved review notes are visible before sending. No vector service, background synchronization or cross-project search is used.
+## Learning from review
+
+[The learning engine](../utils/learning.py) runs when a user prepares a task and when a reviewer saves a decision. It updates retrieval from the local journal without a background process or weight training.
+
+1. Start with current adopted lessons from this project. Count distinct matching words between the goal and each earlier goal plus its review note. Ignore words shorter than three characters and a small stop list.
+2. Follow outgoing wiki links up to two hops from the optional selected page. A direct lesson citation adds three points, one hop adds two and two hops add one. A candidate needs a word match or a link.
+3. For H helpful and U unhelpful votes, add `2 × (H − U) / (H + U + 2)`. Unrated adds nothing. Keep up to three positive scores, breaking ties by latest run ID. This is a relevance heuristic, not a reliability estimate.
+4. Review the exact snapshot before use. Skills shows supporting terms, link distance and feedback counts. It identifies budget shortfalls, candidate adjustments and missing reserve. Confirm that an item is adjustable and the units match. No allocation changes automatically.
+5. A reviewer can rate only lessons included in that saved run. The latest Adopt or Revise decision supplies that run's votes. Withdrawal, replacement or stale evidence removes old influence. The graph shows active votes between decisions. Decision history preserves prior ratings. A change to the prepared lesson snapshot requires a refresh before saving.
+
+A lesson can be relevant and incorrect. Verify the underlying evidence independently. A missing lesson may reflect wording differences or low ranking. The system does not infer truth from adoption or test arbitrary prose for contradictions.
 
 ## Validation and consent
 

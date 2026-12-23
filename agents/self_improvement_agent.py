@@ -21,15 +21,26 @@ async def run():
             verdict = st.radio("Decision", ["Revise", "Adopt", "Withdraw"])
             reviewer = st.text_input("Reviewer", max_chars=100)
             note = st.text_area("Evidence, correction or lesson", max_chars=1500)
+            ratings = {}
+            if not row["outdated"]:
+                for lesson in row["data"]["memory"]:
+                    st.text(lesson["lesson"])
+                    vote = st.selectbox(f"Did R{lesson['run']} help this revision?",
+                                        ["Unrated", "Helpful", "Unhelpful"],
+                                        key=f"rate-{row['id']}-{lesson['review']}")
+                    if vote != "Unrated":
+                        ratings[lesson["review"]] = 1 if vote == "Helpful" else -1
             if st.form_submit_button("Record decision"):
                 try:
-                    review(db, project, row["id"], verdict, note, reviewer)
+                    review(db, project, row["id"], verdict, note, reviewer, {} if verdict == "Withdraw" else ratings)
                     st.rerun()
                 except ValueError as error:
                     st.error(str(error))
         st.write("Decision history")
         for event in db.execute("SELECT * FROM reviews WHERE run=? ORDER BY seq DESC", (row["id"],)):
             st.text(f"{event['created']} · {event['reviewer']} · {event['verdict']}\n{event['note']}")
+            for vote in db.execute("SELECT lesson,value FROM lesson_feedback WHERE decision=?", (event["seq"],)):
+                st.text(f"Lesson decision D{vote['lesson']} · " + ("Helpful" if vote["value"] == 1 else "Unhelpful"))
         st.write("Project memory and revision links")
         query = st.text_input("Search history")
         for r in rows:

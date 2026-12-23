@@ -1,4 +1,4 @@
-# BOBnet 2.0
+# BOBnet 2.1
 
 BOBnet is a local, single-user Streamlit assistant inspired by Bob Mills. Its mission is to support sentient wellbeing through ethical AI tools. It records goals, checks drafts, links evidence in a SQLite wiki and reuses lessons that a human reviewer adopts. BOBnet cannot speak or approve work on Bob’s behalf.
 
@@ -22,6 +22,12 @@ Local planning works without credentials. For optional model drafting set OPENAI
 4. In Goals select that revision and change the example quantities to 6,4. Prepare and rerun in Skills. Inspect the new result and compare it with the parent.
 5. Adopt a supported lesson in Self Improvement. Open Wiki and graph to see the page, decision and run together. Create a linked page or cite a page in another goal.
 6. Preview the adopted draft under Replication before downloading JSON. Withdraw a decision to remove the lesson from future recall.
+
+## Teach the next run
+
+Repeat the fixture example after adopting a lesson. Skills shows which prior lessons match the goal, how they connect to your chosen wiki page and what reviewers thought. In Self Improvement rate each lesson Helpful, Unhelpful or Unrated before recording a decision. The next prepared task uses the new ranking. A vote changes relevance only. It cannot override an acceptance check.
+
+The SQLite update adds feedback records automatically on first connection. Back up the journal before upgrading. See [how ranking works](docs/context.md#learning-from-review) for the exact scoring and withdrawal rules.
 
 ## Privacy and continuity
 

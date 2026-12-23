@@ -68,9 +68,11 @@ def write(db, project, title, body, source, author, targets=(), previous=None, a
 
 def neighborhood(db, project, node, depth=2):
     return [dict(r) for r in db.execute("""
-      WITH RECURSIVE local AS (SELECT * FROM edges WHERE project=?),
+      WITH RECURSIVE local AS (SELECT * FROM edges WHERE project=?
+        UNION ALL SELECT project,'D'||decision,CASE value WHEN 1 THEN 'helpful' ELSE 'unhelpful' END,
+        'D'||lesson FROM active_feedback WHERE project=?),
       walk(n,d) AS (SELECT ?,0 UNION
         SELECT CASE WHEN src=n THEN dst ELSE src END,d+1 FROM local
         JOIN walk ON src=n OR dst=n WHERE d<?)
       SELECT DISTINCT src,relation,dst FROM local WHERE src IN (SELECT n FROM walk)
-        AND dst IN (SELECT n FROM walk) ORDER BY src,dst""", (project,node,min(4,depth)))]
+        AND dst IN (SELECT n FROM walk) ORDER BY src,dst""", (project,project,node,min(4,depth)))]
