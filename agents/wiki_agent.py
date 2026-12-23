@@ -17,7 +17,7 @@ async def run():
                     st.text(f"→ P{target} · " + (current[target]["title"] if target in current else "Historical version"))
         st.subheader("Write or revise a page")
         latest = {r["id"]: r for r in db.execute("""SELECT * FROM pages WHERE id IN
-            (SELECT max(id) FROM pages WHERE project=? AND origin IS NULL GROUP BY title)""", (project,))}
+            (SELECT max(id) FROM pages WHERE project=? AND origin IS NULL AND title NOT IN (SELECT title FROM pages JOIN rulings ON pages.id=rulings.page WHERE pages.project=?) GROUP BY title)""", (project,project))}
         prev = st.selectbox("Edit", [None, *latest], format_func=lambda i: "New page" if not i else latest[i]["title"])
         old = latest.get(prev, {})
         versions = list(db.execute("SELECT * FROM pages WHERE project=? AND title=? ORDER BY id DESC",

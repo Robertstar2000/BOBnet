@@ -22,7 +22,7 @@ class ContextTests(unittest.TestCase):
                                 and n.name == handler.attr for n in module.body))
 
     def test_search(self):
-        self.assertEqual(len(list(find_agents(" "))), 7)
+        self.assertEqual(len(list(find_agents(" "))), 8)
         self.assertEqual([r[0] for r in find_agents("SQLite versions")],
                          ["Wiki and graph"])
         self.assertEqual([r[0] for r in find_agents("memory")], ["Self Improvement"])
@@ -48,6 +48,6 @@ class ContextTests(unittest.TestCase):
         with patch.dict(sys.modules, {"streamlit": ui, "agents": agents}):
             runpy.run_path("main_app.py")
         self.assertIn("Project context", ui.sidebar.radio.call_args.args[1])
-        self.assertEqual(ui.subheader.call_count, 7)
+        self.assertEqual(ui.subheader.call_count, 8)
         for handler in handlers:
             handler.assert_not_called()

@@ -3,8 +3,13 @@
 AGENTS = {
     "Goals": (
         "agents/goals_agent.py",
-        "Prepare a task, measurable acceptance test, impact review and optional wiki citation with ranked lessons.",
+        "Prepare an approved learning objective or task, measurable acceptance test, impact review and optional wiki citation with ranked lessons.",
         "Use a consistent unit for the budget.",
+    ),
+    "Knowledge review": (
+        "agents/cognitive_agent.py",
+        "Schedule scans for evidence gaps and conflicts. Review objectives and record resolutions.",
+        "Compare units and scope before accepting a source.",
     ),
     "Wiki and graph": (
         "agents/wiki_agent.py",
@@ -18,7 +23,7 @@ AGENTS = {
     ),
     "Skills": (
         "agents/skills_agent.py",
-        "Inspect ranked evidence and budget options, then run locally or request a model draft.",
+        "Validate approved objectives and inspect budget options, then run locally or request a model draft.",
         "Inspect arithmetic separately from the proposed answer.",
     ),
     "Personality": (

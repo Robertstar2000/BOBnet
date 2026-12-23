@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
-from utils import wiki, learning
+from utils import wiki, learning, cognition
 
 
 def connect(path=None):
@@ -24,6 +24,7 @@ def connect(path=None):
     """)
     db.executescript(wiki.SCHEMA)
     db.executescript(learning.SCHEMA)
+    db.executescript(cognition.SCHEMA)
     return db
 
 
@@ -46,6 +47,7 @@ def save(db, project, parent, data):
         rows = history(db, project)
         if parent is not None and not any(r["id"] == parent for r in rows):
             raise ValueError("Parent must belong to this project.")
+        cognition.validate(db, project, data)
         validate_page(db, project, data.get("page"))
         if data["memory"] != recall(db, project, data["goal"], data.get("page")):
             raise ValueError("Memory changed. Refresh before saving.")

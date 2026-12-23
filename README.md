@@ -1,4 +1,4 @@
-# BOBnet 2.1
+# BOBnet 2.2
 
 BOBnet is a local, single-user Streamlit assistant inspired by Bob Mills. Its mission is to support sentient wellbeing through ethical AI tools. It records goals, checks drafts, links evidence in a SQLite wiki and reuses lessons that a human reviewer adopts. BOBnet cannot speak or approve work on Bob’s behalf.
 
@@ -22,6 +22,15 @@ Local planning works without credentials. For optional model drafting set OPENAI
 4. In Goals select that revision and change the example quantities to 6,4. Prepare and rerun in Skills. Inspect the new result and compare it with the parent.
 5. Adopt a supported lesson in Self Improvement. Open Wiki and graph to see the page, decision and run together. Create a linked page or cite a page in another goal.
 6. Preview the adopted draft under Replication before downloading JSON. Withdraw a decision to remove the lesson from future recall.
+
+## Run a recurring knowledge review
+
+1. In Wiki and graph, create two pages with different sources. On separate pages enter `Claim: fixture mass = 5 kg` and `Claim: fixture mass = 6 kg`. A question mark in place of a value records a gap.
+2. Open Knowledge review, enter your name and select Scan now. Compare the original evidence. Choose Resolve to record a supported conclusion or Approve to propose further investigation in Goals. Review and run each task separately.
+3. To opt in, choose a schedule and apply it. For background checks run `python review_worker.py --watch` in a second terminal with the same environment and account. The worker polls once per minute. For an existing OS scheduler use `python review_worker.py` without the flag. No host service is installed.
+4. Choose Off and apply to disable a project. Stop the worker with Ctrl+C. Without a running worker the next workspace visit performs one overdue scan.
+
+Read [review rules and limits](docs/context.md#periodic-knowledge-review) before relying on results.
 
 ## Teach the next run
 

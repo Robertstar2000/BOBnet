@@ -1,12 +1,13 @@
 from contextlib import contextmanager, closing
 import streamlit as st
-from utils import memory_store as store
+from utils import cognition, memory_store as store
 
 
 @contextmanager
 def workspace():
     project = st.session_state["project"].strip()
     with closing(store.connect()) as db:
+        cognition.scan(db, project)
         yield db, project, store.history(db, project)
 
 

@@ -1,3 +1,4 @@
+from utils import cognition
 import streamlit as st
 from agents.ethics_agent import review
 from utils import agent_manager as manager, memory_store as store
@@ -29,6 +30,7 @@ async def run():
             if submitted:
                 try:
                     with st.spinner("Checking the brief and preparing the draft"):
+                        cognition.validate(db, project, context)
                         store.validate_page(db, project, context.get("page"))
                         if context["memory"] != store.recall(db, project, context["goal"], context.get("page")):
                             raise ValueError("Memory changed. Prepare the task again.")

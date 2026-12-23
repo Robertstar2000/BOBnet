@@ -1,6 +1,8 @@
-# BOBnet 2.1 status
+# BOBnet 2.2 status
 
 The first working loop covers goal preparation, a human decision about permission, optional model drafting, deterministic checks, versioned feedback, SQLite graph traversal and reviewed JSON export.
+
+Scheduled local knowledge reviews detect structured discrepancies and propose human-reviewed work. No external research runs automatically.
 
 ## What still needs evidence
 

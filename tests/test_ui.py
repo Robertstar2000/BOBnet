@@ -71,3 +71,21 @@ class Interface(unittest.TestCase):
             self.assertTrue(any("Helpful" in t.value for t in app.text))
             for name in ("Ethics", "Personality", "Project context"):
                 view(name)
+
+    def test_learning_objective_handoff(self):
+        from utils import memory_store as store, wiki
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, BOBNET_HOME=tmp):
+            db = store.connect()
+            wiki.write(db,"Default","Plate","Claim: thickness (mm) = ?","Spec","Engineer")
+            db.close()
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "main_app.py")).run()
+            app.sidebar.radio[0].set_value("Knowledge review").run()
+            app.text_input[0].set_value("Engineer").run()
+            next(b for b in app.button if b.label=="Scan now").click().run()
+            self.assertFalse(app.exception)
+            app.text_area[0].set_value("Measure the sample")
+            next(b for b in app.button if b.label=="Record decision").click().run()
+            self.assertFalse(app.exception)
+            app.sidebar.radio[0].set_value("Goals").run()
+            app.selectbox[1].set_value(1).run()
+            self.assertEqual(app.text_area[0].value,"Establish thickness (mm)")
