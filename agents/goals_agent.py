@@ -16,17 +16,23 @@ async def run():
         feedback = row["note"] if row.get("verdict") == "Revise" else ""
         if feedback:
             st.text("Reviewer guidance · " + feedback)
-        approved = {} if parent else {i:r for i,r in cognition.queue(db,project,True).items()
-                                     if r["action"]=="Approve"}
-        objective = None
-        if approved:
+        approved = {i:r for i,r in cognition.queue(db,project,True).items()
+                    if r["action"] == "Approve"}
+        objective = old.get("objective", {}).get("id")
+        if objective and objective not in approved:
+            st.warning("This task needs renewed approval. Review the objective or start a new task.")
+            return
+        if not parent and approved:
             objective = st.selectbox("Approved learning objective", [None,*approved],
                 format_func=lambda i: f"Q{i} · {approved[i]['goal']}" if i else "Start manually")
         if objective:
             entry = approved[objective]
             st.json(entry["evidence"])
             st.text(entry["rationale"])
-            old = dict(goal=entry["goal"][:2500], test=entry["test"])
+            if parent:
+                st.caption(f"Revision of Q{objective} under current approval V{entry['version']}")
+            else:
+                old = dict(goal=entry["goal"][:2500], test=entry["test"])
         sample = not objective and not parent and st.checkbox("Try an example with a 10 kg budget")
         if sample:
             old = dict(goal="Check the fixture mass budget", test="Total mass at most 10 kg",

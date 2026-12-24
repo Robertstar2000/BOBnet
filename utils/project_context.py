@@ -4,16 +4,16 @@ AGENTS = {
     "Goals": (
         "agents/goals_agent.py",
         "Prepare an approved learning objective or task, measurable acceptance test, impact review and optional wiki citation with ranked lessons.",
-        "Use a consistent unit for the budget.",
+        "Revisions keep their objective and require its current approval. Use consistent budget units.",
     ),
     "Knowledge review": (
         "agents/cognitive_agent.py",
-        "Schedule scans for evidence gaps and conflicts. Review objectives and record resolutions.",
+        "Schedule scans with retry history. Review variant scope, required properties, missing sources and conflicts. Record decisions.",
         "Compare units and scope before accepting a source.",
     ),
     "Wiki and graph": (
         "agents/wiki_agent.py",
-        "Search SQLite pages, edit versions and trace links between decisions, ratings and runs.",
+        "Search SQLite pages, edit versions, declare variant and revision labels, and trace links between approvals, decisions, ratings and runs.",
         "Follow historical references before reusing a source.",
     ),
     "Ethics": (
@@ -34,11 +34,11 @@ AGENTS = {
     "Self Improvement": (
         "agents/self_improvement_agent.py",
         "Rate lessons, compare revisions, record decisions and search project memory.",
-        "Adopt supported lessons only. Withdraw obsolete guidance.",
+        "Adoption checks current approval. Reopening suspends dependent lessons. Withdraw obsolete guidance.",
     ),
     "Replication": (
         "agents/replication_agent.py",
-        "Preview and download one adopted draft as JSON.",
+        "Preview and download one current adopted draft as JSON. Suspended lessons are excluded.",
         "Check the contents for private information before sharing.",
     ),
 }

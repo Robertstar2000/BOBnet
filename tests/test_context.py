@@ -26,6 +26,8 @@ class ContextTests(unittest.TestCase):
         self.assertEqual([r[0] for r in find_agents("SQLite versions")],
                          ["Wiki and graph"])
         self.assertEqual([r[0] for r in find_agents("memory")], ["Self Improvement"])
+        self.assertEqual([r[0] for r in find_agents("retry variant")], ["Knowledge review"])
+        self.assertEqual([r[0] for r in find_agents("variant revision")], ["Wiki and graph"])
         self.assertEqual(list(find_agents("unrelated-query")), [])
 
     def test_no_results(self):

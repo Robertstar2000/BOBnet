@@ -1,13 +1,18 @@
 """Local review ledger. No model calls, outbound traffic or unreviewed actions."""
-from collections import defaultdict
 from fractions import Fraction
 import json
-import time
+import logging
 import re
+import sqlite3
+import time
+
+from utils import evidence
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS review_clock(
  project TEXT PRIMARY KEY, hours INTEGER NOT NULL, due INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS review_retry(
+ project TEXT PRIMARY KEY, attempts INTEGER NOT NULL, retry_at INTEGER NOT NULL, error TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS cycle_log(
  id INTEGER PRIMARY KEY, project TEXT, at INTEGER, actor TEXT, event TEXT, count INTEGER);
 CREATE TABLE IF NOT EXISTS objectives(
@@ -21,8 +26,7 @@ CREATE TABLE IF NOT EXISTS rulings(
 """
 
 
-def clean(text):
-    return " ".join(text.split())
+clean = evidence.clean
 
 
 UNITS = {"kg": ("mass",1000), "g": ("mass",1), "mg": ("mass",Fraction(1,1000)),
@@ -41,27 +45,35 @@ def comparable(value):
 
 def findings(db, project):
     from utils import memory_store as store, wiki
-    claims = defaultdict(list)
+    claims, requirements = evidence.collect(wiki.search(db, project))
     results = []
 
     def add(kind, goal, evidence, test):
         results.append(dict(kind=kind, goal=goal, evidence=evidence, test=test))
 
-    for p in wiki.search(db, project):
-        for line in p["body"].splitlines():
-            line = line.strip()
-            if not line.lower().startswith("claim:") or "=" not in line:
-                continue
-            key, value = map(clean, line[6:].split("=", 1))
-            if key:
-                claims[key.casefold()].append(dict(ref=f"P{p['id']}", value=value,
-                                                  source=p["source"]))
     rows = store.history(db, project)
+    # Revoked work remains historical. Only current evidence can propose its successor.
+    suspended = {r[0] for r in db.execute("""
+        SELECT v.id FROM rulings v JOIN objectives o ON o.id=v.objective
+        JOIN outdated x ON x.node='V'||v.id WHERE o.project=?""", (project,))}
+    # A pending edit may address a failed check but cannot replace an adopted baseline.
     revised = {r["parent"] for r in rows if r["verdict"] != "Withdraw"}
+    parents = {r["id"]: r["parent"] for r in rows}
+    replaced = set()
+    for row in rows:
+        if row["verdict"] == "Adopt" and not row["outdated"]:
+            ancestor = row["parent"]
+            while ancestor and ancestor not in replaced:
+                replaced.add(ancestor)
+                ancestor = parents.get(ancestor)
     for r in rows:
-        if r["verdict"] == "Withdraw" or r["id"] in revised:
+        if r["verdict"] == "Withdraw" or r["id"] in replaced:
+            continue
+        if r["id"] in revised and r["verdict"] != "Adopt":
             continue
         d = r["data"]
+        if d.get("objective", {}).get("version") in suspended:
+            continue
         ref = dict(ref=f"R{r['id']}", source=d["source"], decision=r["seq"])
         failed = [k for k, v in d["checks"].items() if not v]
         if r["outdated"] or failed or r["verdict"] == "Revise":
@@ -69,15 +81,8 @@ def findings(db, project):
             add("Retest", reason + " for " + d["goal"], [dict(ref, failed=failed, note=r["note"])], d["test"])
         elif r["verdict"] == "Adopt" and d["limit"]:
             key = "Budget limit for " + clean(d["goal"]).casefold()
-            claims[key].append(dict(ref, value=str(Fraction(d["limit"]))))
-    for key, refs in claims.items():
-        known = {comparable(v["value"]) for v in refs if v["value"] not in ("", "?")}
-        if len(known) > 1:
-            add("Conflict", "Reconcile " + key, refs,
-                "Compare scope, units and dates. Cite the controlling source or obtain a new measurement.")
-        elif any(v["value"] in ("", "?") for v in refs):
-            add("Gap", "Establish " + key, refs,
-                "Record the missing value with its units, method and source.")
+            claims[("", key)].append(dict(ref, value=str(Fraction(d["limit"]))))
+    evidence.compare(claims, requirements, comparable, add)
     for row in db.execute("""SELECT lesson,group_concat(decision) AS votes FROM active_feedback
            WHERE project=? GROUP BY lesson HAVING min(value)<0 AND max(value)>0""", (project,)):
         add("Mixed feedback", f"Test when lesson D{row['lesson']} applies",
@@ -91,6 +96,7 @@ def schedule(db, project, hours, actor, now=None):
         raise ValueError("Choose an interval and identify the scheduler owner.")
     now = int(time.time() if now is None else now)
     with db:
+        db.execute("DELETE FROM review_retry WHERE project=?", (project,))
         db.execute("INSERT OR REPLACE INTO review_clock VALUES(?,?,?)", (project,hours,now))
         db.execute("INSERT INTO cycle_log(project,at,actor,event) VALUES(?,?,?,?)",
                    (project,now,actor,f"Schedule hours {hours}"))
@@ -103,6 +109,9 @@ def scan(db, project, actor=None, now=None):
         clock = db.execute("SELECT * FROM review_clock WHERE project=?", (project,)).fetchone()
         if actor is None:
             if not clock or not clock["hours"] or clock["due"] > now:
+                return None
+            if db.execute("SELECT 1 FROM review_retry WHERE project=? AND retry_at>?",
+                          (project, now)).fetchone():
                 return None
             actor = "Scheduled"
         elif not actor.strip():
@@ -121,13 +130,50 @@ def scan(db, project, actor=None, now=None):
                    (project,cycle))
         if clock and clock["hours"]:
             db.execute("UPDATE review_clock SET due=? WHERE project=?", (now+3600*clock["hours"],project))
+        db.execute("DELETE FROM review_retry WHERE project=?", (project,))
         return len(found)
 
 
-def tick(db):
-    for row in db.execute("SELECT project FROM review_clock WHERE hours>0 AND due<=?",
-                          (int(time.time()),)).fetchall():
-        scan(db,row["project"])
+def record_failure(db, project, due, exc, now):
+    """Retain the overdue clock. Never delay a schedule another writer has advanced."""
+    error = type(exc).__name__
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        if not db.execute("SELECT 1 FROM review_clock WHERE project=? AND due=? AND hours>0",
+                          (project, due)).fetchone():
+            return
+        old = db.execute("SELECT attempts FROM review_retry WHERE project=?", (project,)).fetchone()
+        count = old[0] + 1 if old else 1
+        delay = min(3600, 60 * 2 ** min(count - 1, 6))
+        db.execute("INSERT OR REPLACE INTO review_retry VALUES(?,?,?,?)",
+                   (project, count, now + delay, error))
+        db.execute("INSERT INTO cycle_log(project,at,actor,event,count) VALUES(?,?,?,?,?)",
+                   (project, now, "Scheduled", f"Scan failed ({error}), retry in {delay}s", count))
+
+
+def tick(db, project=None):
+    """Try each due project once. Return failures for command-line monitoring."""
+    now = int(time.time())
+    due = db.execute("""SELECT c.project,c.due FROM review_clock c
+                        LEFT JOIN review_retry r ON r.project=c.project
+                        WHERE c.hours>0 AND c.due<=? AND coalesce(r.retry_at,0)<=?
+                        AND (? IS NULL OR c.project=?) ORDER BY c.due,c.project""",
+                     (now, now, project, project)).fetchall()
+    failures = []
+    for row in due:
+        name = row["project"]
+        try:
+            scan(db, name, now=now)
+        except Exception as exc:
+            # Isolate each project, including unexpected parser failures.
+            db.rollback()
+            failures.append(name)
+            logging.error("Review failed for %r (%s)", name, type(exc).__name__)
+            try:
+                record_failure(db, name, row["due"], exc, now)
+            except sqlite3.Error:
+                logging.error("Could not persist retry for %r", name)
+    return failures
 
 
 def queue(db, project, fresh=False):
@@ -154,7 +200,7 @@ def decide(db, project, ident, version, action, actor, note):
         if action == "Resolve":
             if item["kind"] != "Conflict":
                 raise ValueError("Only conflicts accept reconciliation.")
-            refs = [e["ref"] for e in item["evidence"]]
+            refs = list(dict.fromkeys(e["ref"] for e in item["evidence"]))
             title = f"Resolution Q{ident} · {version or 0}"
             if db.execute("SELECT 1 FROM pages WHERE project=? AND title=?", (project,title)).fetchone():
                 raise ValueError("Resolution page name already exists. Reopen after dismissing to start a new version.")

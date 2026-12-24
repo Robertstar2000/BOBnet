@@ -9,7 +9,16 @@ CREATE INDEX IF NOT EXISTS page_lookup ON pages(project,title,id);
 CREATE INDEX IF NOT EXISTS review_lookup ON reviews(run,seq);
 CREATE TABLE IF NOT EXISTS links(
  src INTEGER REFERENCES pages, dst INTEGER REFERENCES pages, PRIMARY KEY(src,dst));
-CREATE VIEW IF NOT EXISTS current_pages AS
+"""
+
+# Upgrade existing 2.2 views together. No journal data is copied or discarded.
+GRAPH = """
+BEGIN IMMEDIATE;
+DROP VIEW IF EXISTS current_pages;
+DROP VIEW IF EXISTS outdated;
+DROP VIEW IF EXISTS edges;
+DROP VIEW IF EXISTS nodes;
+CREATE VIEW current_pages AS
  SELECT p.* FROM pages p WHERE archived=0
  AND NOT EXISTS(SELECT 1 FROM pages n WHERE n.project=p.project AND n.title=p.title AND n.id>p.id)
  AND (origin IS NULL OR origin IN (SELECT max(seq) FROM reviews GROUP BY run))
@@ -17,7 +26,9 @@ CREATE VIEW IF NOT EXISTS current_pages AS
 CREATE VIEW IF NOT EXISTS nodes AS
  SELECT project,'R'||id AS node,json_extract(data,'$.goal') AS label FROM runs
  UNION ALL SELECT project,'P'||id,title FROM pages
- UNION ALL SELECT r.project,'D'||v.seq,v.verdict FROM reviews v JOIN runs r ON v.run=r.id;
+ UNION ALL SELECT r.project,'D'||v.seq,v.verdict FROM reviews v JOIN runs r ON v.run=r.id
+ UNION ALL SELECT o.project,'V'||v.id,'Q'||o.id||' '||v.action
+ FROM rulings v JOIN objectives o ON o.id=v.objective;
 CREATE VIEW IF NOT EXISTS edges AS
  SELECT project,'R'||id AS src,'revises' AS relation,'R'||parent AS dst FROM runs WHERE parent IS NOT NULL
  UNION ALL SELECT project,'D'||seq,'reviews','R'||run FROM reviews JOIN runs ON runs.id=run
@@ -27,7 +38,19 @@ CREATE VIEW IF NOT EXISTS edges AS
  UNION ALL SELECT project,'R'||r.id,'learns','D'||json_extract(m.value,'$.review')
  FROM runs r,json_each(r.data,'$.memory') m
  UNION ALL SELECT project,'R'||id,'cites','P'||json_extract(data,'$.page.id')
- FROM runs WHERE json_extract(data,'$.page.id') IS NOT NULL;
+ FROM runs WHERE json_extract(data,'$.page.id') IS NOT NULL
+ UNION ALL SELECT r.project,'R'||r.id,'authorized by','V'||v.id
+ FROM runs r JOIN rulings v ON v.id=json_extract(r.data,'$.objective.version')
+ JOIN objectives o ON o.id=v.objective AND o.project=r.project
+ WHERE o.id=json_extract(r.data,'$.objective.id') AND v.action='Approve'
+ UNION ALL SELECT DISTINCT o.project,'V'||v.id,
+ CASE WHEN json_extract(o.evidence,'$.kind')='Retest' THEN 'retests' ELSE 'based on' END,
+ json_extract(e.value,'$.ref')
+ FROM rulings v JOIN objectives o ON o.id=v.objective, json_each(o.evidence,'$.evidence') e
+ UNION ALL SELECT o.project,'V'||v.id,'based on','D'||json_extract(e.value,'$.decision')
+ FROM rulings v JOIN objectives o ON o.id=v.objective, json_each(o.evidence,'$.evidence') e
+ WHERE json_extract(e.value,'$.decision') IS NOT NULL
+ AND json_extract(o.evidence,'$.kind')<>'Retest';
 CREATE VIEW IF NOT EXISTS outdated AS
  WITH RECURSIVE affected(node) AS (
     SELECT 'P'||p.id FROM pages p WHERE p.archived=1 OR EXISTS(
@@ -35,9 +58,15 @@ CREATE VIEW IF NOT EXISTS outdated AS
     UNION
     SELECT 'D'||seq FROM reviews WHERE seq NOT IN (SELECT max(seq) FROM reviews GROUP BY run)
     UNION
+    SELECT 'V'||v.id FROM rulings v WHERE v.action='Approve'
+      AND EXISTS(SELECT 1 FROM rulings newer WHERE newer.objective=v.objective AND newer.id>v.id)
+    UNION
     SELECT e.src FROM edges e JOIN affected a ON e.dst=a.node
-      WHERE e.relation IN ('records','reviews','learns','cites','links')
+      WHERE e.relation IN ('records','reviews','learns','cites','links','authorized by','based on')
  ) SELECT node FROM affected;
+CREATE INDEX IF NOT EXISTS ruling_lookup ON rulings(objective,id);
+PRAGMA user_version=23;
+COMMIT;
 """
 
 

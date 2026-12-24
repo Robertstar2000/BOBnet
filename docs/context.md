@@ -1,17 +1,17 @@
-# How BOBnet 2.2 works
+# How BOBnet 2.3 works
 
 [main_app.py](../main_app.py) selects a Streamlit view. The views share a pending snapshot in session state and a permanent SQLite journal. The workflow borrows staged review, evidence links and revision tracking from the public [Master-Developer](https://github.com/Robertstar2000/Master-Developer) design. No external application is connected.
 
 | View | Implementation | Handoff |
 | --- | --- | --- |
-| Goals | [goals_agent.py](../agents/goals_agent.py) | Prepares an approved learning objective or an unsaved task, optionally from a parent revision, with acceptance test, source, impact, a wiki page and up to three ranked prior lessons. |
-| Knowledge review | [cognitive_agent.py](../agents/cognitive_agent.py) | Schedules local scans, displays evidence and records human decisions. |
-| Wiki and graph | [wiki_agent.py](../agents/wiki_agent.py) | Searches current pages, shows resolution pages, saves linked revisions and traces dependencies and active feedback links. |
+| Goals | [goals_agent.py](../agents/goals_agent.py) | Prepares an approved learning objective or an unsaved task, preserving any parent objective under current approval, with acceptance test, source, impact, a wiki page and up to three ranked prior lessons. |
+| Knowledge review | [cognitive_agent.py](../agents/cognitive_agent.py) | Schedules local scans, shows retry history, and flags ambiguous scope, missing requirements and conflicting values. Records human decisions. |
+| Wiki and graph | [wiki_agent.py](../agents/wiki_agent.py) | Searches current pages, stores variant and revision declarations and traces sources, objective rulings and feedback. |
 | Ethics | [ethics_agent.py](../agents/ethics_agent.py) | Displays impact and supplies the approval controls used in Skills. The human makes the judgment. |
 | Skills | [skills_agent.py](../agents/skills_agent.py) | Validates objective approval and explains retrieval and budget options. Runs a local assessment or optional OpenAI draft, checks the result and saves the approved run request and its output. |
 | Personality | [personality_agent.py](../agents/personality_agent.py) | Displays the model instructions for plain language, uncertainty and human ownership. |
-| Self Improvement | [self_improvement_agent.py](../agents/self_improvement_agent.py) | Compares revisions, rates lessons and records decisions. Only Adopt adds a lesson to the wiki. No source edits occur. |
-| Replication | [replication_agent.py](../agents/replication_agent.py) | Previews a limited JSON package for a current adopted run. Downloads require confirmation. No directory copy, deployment or posting occurs. |
+| Self Improvement | [self_improvement_agent.py](../agents/self_improvement_agent.py) | Compares revisions, rates lessons and records decisions. Adoption rechecks the current approval. Only Adopt adds a lesson to the wiki. No source edits occur. |
+| Replication | [replication_agent.py](../agents/replication_agent.py) | Previews a limited JSON package for a current adopted run. Suspended results are excluded. Downloads require confirmation. No directory copy, deployment or posting occurs. |
 | Project context | [project_context.py](../utils/project_context.py) | Searches the public guide without reading the private journal. |
 
 ## SQLite graph and wiki
@@ -20,6 +20,7 @@
 
 - R identifies a saved run. A revision points back to its parent. A citation pins one exact page version. A learned lesson points to the decision that supplied it.
 - D identifies an append-only review with reviewer, time, decision and note. The latest decision controls eligibility.
+- V identifies one objective ruling. A task points to its exact approval. An approval points to the evidence used to create the objective. Retest references can point to obsolete material without making the new measurement obsolete.
 - P identifies a page version with a title, text, author and source. A generated lesson points to its adopting decision. Manual pages can link to other current pages.
 - The diagram follows both incoming and outgoing edges for one to four hops using a recursive SQLite query. It shows up to 80 links. The table lists all links within the selected neighborhood. Select a node to inspect its record.
 
@@ -49,10 +50,31 @@ See [field notes](field-notes-from-a-running-agent.md) for observations from a s
 
 ## Periodic knowledge review
 
-[The review engine](../utils/cognition.py) adds four SQLite tables for project schedules, cycle logs, proposed objectives and append-only decisions. Reviews start disabled. Interval choices are one hour, six hours, one day and one week. Enabling a schedule makes its first scan immediately due. Each completed scan resets the next due time. Scans use a write transaction to prevent two workers claiming one due interval. Restarting catches up once. The worker never calls an AI provider or executes an objective.
+[The review engine](../utils/cognition.py) stores project schedules, retry state, cycles, objective snapshots and append-only rulings. Reviews start disabled. Interval choices are one hour, six hours, one day and one week. Enabling a schedule makes the first scan due immediately. Each successful scan resets the deadline. A write transaction rechecks the due time so two workers cannot both claim the same interval. Restarting catches up once per due project. A scan never calls a model or executes an objective.
 
-Scans compare current wiki lines in the form `Claim: property = value`. Use the same key for comparable scope and revision. Keys ignore case and repeated spaces. Use a period for decimals and commas only for thousands. The engine compares simple numeric values with g, kg, mg, m, cm, mm, Pa, kPa or MPa exactly. Other values use text comparison. Unknown values use `?` or a blank. Different values indicate a possible conflict. Source quality, dates and applicability still require judgment. Free-form prose is not parsed for contradictions.
+### Failure handling
 
-Other triggers include failed or outdated unrevised runs, requests for revision, different adopted budget limits for matching goal names and mixed reviewer ratings. A finding retains its ID while evidence is unchanged. A new source version can open a new question. A later scan retires obsolete findings and archives associated resolutions. The review history retains decisions.
+Each due project runs independently. Failed scans roll back. If the journal is writable, the worker records the error class, keeps the original due time and schedules a retry after 1, 2, 4, 8, 16, 32 and then 60 minutes. Retrying requires a running watcher, a scheduled invocation or a workspace visit. Scan now bypasses the delay. A success or schedule change clears it. A one-shot worker exits with code 1 if any attempted scan fails. The watcher also retries journal access errors. If the journal itself cannot accept writes, consult worker stderr. Database-wide failures can delay every project.
 
-Approve makes a proposal selectable in Goals. Its title and acceptance test become editable starting points. The user supplies evidence and impact assessment. Skills checks current approval again before drafting and saving. Dismiss suppresses the unchanged item. Resolve saves a reviewer conclusion with source IDs and wiki links without rewriting original claims. Reopen archives that resolution or revokes the previous approval for future runs. Previously saved drafts remain historical records. Approved work and recorded conclusions never authorize external action.
+### Claim and requirement format
+
+[The parser](../utils/evidence.py) reads each current wiki page line by line. Use one declaration per line.
+
+| Entry | Effect |
+| --- | --- |
+| `Variant: A` | Groups the entire page by a normalized variant name. Unlabeled pages form their own group. |
+| `Revision: 2` | Identifies a source edition. Use Edit on the same page to supersede its previous version. |
+| `Require: dry mass` | Requests a Gap when no value exists in this project and variant, even if no claim has been entered. |
+| `Claim: dry mass = 2 kg` | Supplies a value. Repeat a property on another line or another page to compare evidence. |
+
+Property keys and labels ignore case and repeated spaces. Include units in the value. Use a period for decimals and commas only for thousands. The engine compares simple decimals in g, kg, mg, m, cm, mm, Pa, kPa and MPa exactly. Other values use text comparison. Two different known values produce a Conflict. Unknowns use `?` or a blank. With one known value, a missing entry produces Incomplete source. Without a known value, a required property or explicit unknown produces Gap. Properties absent from both requirements and claims cannot be inferred.
+
+Different explicit variants are separate. A Scope prompt can flag multiple labels on a page, differing revision labels, different Version, Variant or Rev hints in titles and sources, or a separate page beginning a line with Supersedes. These limited hints never select a winner. Review ambiguous pages, supply explicit labels and archive obsolete standalone pages. The engine cannot evaluate free-form scientific conclusions.
+
+### Review authority
+
+A pending or rejected edit does not remove an adopted limit from conflict checks. An adopted current successor replaces its ancestors. Withdraw the successor to restore the previous eligible baseline. Other triggers include failed or outdated unrevised checks, requests for revision and mixed reviewer ratings. With unchanged evidence the same objective keeps its ID. A scan retires obsolete questions and archives their resolution pages.
+
+Approve makes an objective selectable in Goals. The title and test are editable. Supply evidence and impact details, then review the proposed action separately. A revision retains the original objective. Skills checks current approval before drafting. Storage repeats the check before saving and adopting. Reopen revokes the approval for that version. A later approval permits a fresh draft. Changes to cited pages and decisions, including evidence reached through an approval, propagate through the dependency graph and suspend affected lessons from recall, active feedback and export. Historical records remain visible. Closing a question alone does not revoke an otherwise valid lesson.
+
+Dismiss suppresses the unchanged item. Resolve records a human conclusion with one link per distinct source page. The snapshot retains every claim. Reopen archives the resolution. No ruling authorizes external action.

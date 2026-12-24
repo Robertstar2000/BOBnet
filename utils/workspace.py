@@ -7,7 +7,7 @@ from utils import cognition, memory_store as store
 def workspace():
     project = st.session_state["project"].strip()
     with closing(store.connect()) as db:
-        cognition.scan(db, project)
+        cognition.tick(db, project)
         yield db, project, store.history(db, project)
 
 

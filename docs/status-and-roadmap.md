@@ -1,8 +1,10 @@
-# BOBnet 2.2 status
+# BOBnet 2.3 status
 
 The first working loop covers goal preparation, a human decision about permission, optional model drafting, deterministic checks, versioned feedback, SQLite graph traversal and reviewed JSON export.
 
 Scheduled local knowledge reviews detect structured discrepancies and propose human-reviewed work. No external research runs automatically.
+
+Version 2.3 adds variant-specific checks, explicit required properties, review of ambiguous revisions, persistent retry delays and graph links to objective approvals. Regression cases use synthetic local journals, injected SQLite failures and Streamlit sessions. See [review rules](context.md#periodic-knowledge-review) for operating limits.
 
 ## What still needs evidence
 

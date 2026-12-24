@@ -89,3 +89,35 @@ class Interface(unittest.TestCase):
             app.sidebar.radio[0].set_value("Goals").run()
             app.selectbox[1].set_value(1).run()
             self.assertEqual(app.text_area[0].value,"Establish thickness (mm)")
+
+    def test_scoped_gap_ruling_graph_and_revoked_parent(self):
+        from utils import cognition as loop, memory_store as store, wiki, agent_manager
+        from contextlib import closing
+
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, BOBNET_HOME=tmp):
+            project = "Default"
+            with closing(store.connect()) as db:
+                wiki.write(db, project, "Requirements", "Variant: A\nRequire: dry mass", "Spec", "Lee")
+                loop.scan(db, project, "Lee")
+                ident, = loop.queue(db, project)
+                loop.decide(db, project, ident, None, "Approve", "Lee", "Get scale reading")
+                q = loop.queue(db, project)[ident]
+                ctx = agent_manager.prepare(q["goal"], q["test"], "Spec", "Check", "", "", [])
+                ctx["objective"] = dict(id=ident, version=q["version"])
+                run = store.save(db, project, None, agent_manager.run(ctx, "", True))
+            app = AppTest.from_file(str(Path(__file__).resolve().parents[1] / "main_app.py")).run()
+            app.sidebar.radio[0].set_value("Wiki and graph").run()
+            trace = next(w for w in app.selectbox if w.label == "Trace from")
+            trace.set_value(f"V{q['version']}").run()
+            self.assertFalse(app.exception)
+            self.assertIn(f"V{q['version']} · Q{ident} Approve", [w.value for w in app.text])
+            app.sidebar.radio[0].set_value("Goals").run()
+            app.selectbox[0].set_value(run).run()
+            self.assertFalse(app.exception)
+            self.assertTrue(any("current approval" in w.value for w in app.caption))
+            with closing(store.connect()) as db:
+                loop.decide(db, project, ident, q["version"], "Reopen", "Lee", "New review")
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertTrue(any("renewed approval" in w.value for w in app.warning))
+            self.assertFalse(any(w.label == "Prepare for review" for w in app.button))

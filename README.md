@@ -1,6 +1,10 @@
-# BOBnet 2.2
+# BOBnet 2.3
 
 BOBnet is a local, single-user Streamlit assistant inspired by Bob Mills. Its mission is to support sentient wellbeing through ethical AI tools. It records goals, checks drafts, links evidence in a SQLite wiki and reuses lessons that a human reviewer adopts. BOBnet cannot speak or approve work on Bob’s behalf.
+
+## Upgrading from 2.2
+
+Stop the UI and any worker. Back up the entire journal directory before the first connection. Version 2.3 adds persistent retries and rebuilds SQLite graph views to trace objective approvals. Existing records stay in place. Use the same version for all processes. To roll back, stop both processes, preserve any newer data separately, and restore the prior code and matching backup.
 
 ## Start
 
@@ -30,13 +34,29 @@ Local planning works without credentials. For optional model drafting set OPENAI
 3. To opt in, choose a schedule and apply it. For background checks run `python review_worker.py --watch` in a second terminal with the same environment and account. The worker polls once per minute. For an existing OS scheduler use `python review_worker.py` without the flag. No host service is installed.
 4. Choose Off and apply to disable a project. Stop the worker with Ctrl+C. Without a running worker the next workspace visit performs one overdue scan.
 
+## Compare design variants
+
+Create one wiki page per configuration. For example, enter the following lines on one page.
+
+```text
+Variant: A
+Revision: 2
+Require: fixture mass
+Require: design pressure
+Claim: fixture mass = 2 kg
+```
+
+Scan now proposes a measurement for the missing design pressure. A separate page marked `Variant: B` can specify a different mass without creating a conflict with A. Edit the original page to supersede it. Revision numbers alone never retire a record. Where dates or scope are unclear, confirm the controlling source before acting.
+
+Review failures appear in Knowledge review. Automatic retries start after one minute and double up to one hour. Other projects can continue. Reopening an approval suspends dependent lessons and blocks adoption of stale drafts. Start a fresh revision under current approval.
+
 Read [review rules and limits](docs/context.md#periodic-knowledge-review) before relying on results.
 
 ## Teach the next run
 
 Repeat the fixture example after adopting a lesson. Skills shows which prior lessons match the goal, how they connect to your chosen wiki page and what reviewers thought. In Self Improvement rate each lesson Helpful, Unhelpful or Unrated before recording a decision. The next prepared task uses the new ranking. A vote changes relevance only. It cannot override an acceptance check.
 
-The SQLite update adds feedback records automatically on first connection. Back up the journal before upgrading. See [how ranking works](docs/context.md#learning-from-review) for the exact scoring and withdrawal rules.
+See [how ranking works](docs/context.md#learning-from-review) for the exact scoring and withdrawal rules.
 
 ## Privacy and continuity
 

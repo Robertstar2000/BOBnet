@@ -4,8 +4,8 @@ from agents import goals_agent, ethics_agent, skills_agent, personality_agent, s
 import asyncio
 from utils.project_context import render_context
 
-st.set_page_config(page_title="BOBnet 2.2", layout="wide")
-st.title("BOBnet 2.2")
+st.set_page_config(page_title="BOBnet 2.3", layout="wide")
+st.title("BOBnet 2.3")
 
 tabs = {
     "Goals": goals_agent.run,

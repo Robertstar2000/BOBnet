@@ -25,6 +25,8 @@ def connect(path=None):
     db.executescript(wiki.SCHEMA)
     db.executescript(learning.SCHEMA)
     db.executescript(cognition.SCHEMA)
+    if db.execute("PRAGMA user_version").fetchone()[0] < 23:
+        db.executescript(wiki.GRAPH)
     return db
 
 
@@ -45,8 +47,13 @@ def save(db, project, parent, data):
     with db:
         db.execute("BEGIN IMMEDIATE")
         rows = history(db, project)
-        if parent is not None and not any(r["id"] == parent for r in rows):
-            raise ValueError("Parent must belong to this project.")
+        if parent is not None:
+            previous = next((r for r in rows if r["id"] == parent), None)
+            if previous is None:
+                raise ValueError("Parent must belong to this project.")
+            original = previous["data"].get("objective")
+            if original and data.get("objective", {}).get("id") != original["id"]:
+                raise ValueError("Keep the original objective or start an independent task.")
         cognition.validate(db, project, data)
         validate_page(db, project, data.get("page"))
         if data["memory"] != recall(db, project, data["goal"], data.get("page")):
@@ -61,6 +68,8 @@ def review(db, project, run, verdict, note, reviewer, ratings=None):
     with db:
         db.execute("BEGIN IMMEDIATE")
         row = next((r for r in history(db, project) if r["id"] == run), None)
+        if row and verdict == "Adopt":
+            cognition.validate(db, project, row["data"])
         if not row or (verdict == "Adopt" and (row["outdated"] or not all(row["data"]["checks"].values()))):
             raise ValueError("Resolve failed checks or outdated sources in a new revision before adoption.")
         event = db.execute("INSERT INTO reviews(run,verdict,note,reviewer) VALUES(?,?,?,?)",

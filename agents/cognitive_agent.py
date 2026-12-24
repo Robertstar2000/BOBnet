@@ -1,3 +1,4 @@
+import sqlite3
 from datetime import datetime, timezone
 import streamlit as st
 from utils import cognition as loop
@@ -16,6 +17,10 @@ async def run():
         clock = db.execute("SELECT * FROM review_clock WHERE project=?", (project,)).fetchone()
         hours = clock["hours"] if clock else 0
         st.write(f"Every {hours} hours · next due {stamp(clock['due'])}" if hours else "Periodic review is off.")
+        retry = db.execute("SELECT * FROM review_retry WHERE project=?", (project,)).fetchone()
+        if retry:
+            st.warning(f"Scan failed {retry['attempts']} time(s) ({retry['error']}). "
+                       f"Retry after {stamp(retry['retry_at'])}. Scan now to retry immediately.")
         with st.expander("Schedule local reviews"):
             st.write("Run python review_worker.py --watch for background checks. Without it the next workspace visit catches up.")
             choices = [0,1,6,24,168]
@@ -24,10 +29,13 @@ async def run():
             if st.button("Apply schedule", disabled=not actor.strip()):
                 loop.schedule(db, project, interval, actor)
                 st.rerun()
-        st.caption("In a wiki page, place each claim on its own line. Use matching names and units, for example Claim: fixture mass (kg) = ?")
+        st.caption("Use separate wiki lines for Variant: A, Require: fixture mass and Claim: fixture mass = 2 kg. Edit the same page to supersede it.")
         if st.button("Scan now", disabled=not actor.strip()):
-            loop.scan(db, project, actor)
-            st.rerun()
+            try:
+                loop.scan(db, project, actor)
+                st.rerun()
+            except sqlite3.Error:
+                st.error("Scan failed. Check the local journal and retry.")
         items = loop.queue(db, project, True)
         if not items:
             st.info("No current findings. Scan after adding or changing evidence.")
@@ -55,6 +63,8 @@ async def run():
                         try:
                             loop.decide(db,project,ident,item["version"],action,actor,note)
                             st.rerun()
+                        except sqlite3.Error:
+                            st.error("Decision could not be saved. Check the journal and retry.")
                         except ValueError as error:
                             st.error(str(error))
         with st.expander("Review history"):

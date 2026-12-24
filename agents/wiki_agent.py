@@ -16,6 +16,9 @@ async def run():
                     target = link["dst"]
                     st.text(f"→ P{target} · " + (current[target]["title"] if target in current else "Historical version"))
         st.subheader("Write or revise a page")
+        st.caption("Optional lines apply to the whole page. Use one Variant: A and one Revision: 2. "
+                   "Use Require: mass to track a missing property and Claim: mass = 2 kg to supply it. "
+                   "Use Edit to replace the existing page.")
         latest = {r["id"]: r for r in db.execute("""SELECT * FROM pages WHERE id IN
             (SELECT max(id) FROM pages WHERE project=? AND origin IS NULL AND title NOT IN (SELECT title FROM pages JOIN rulings ON pages.id=rulings.page WHERE pages.project=?) GROUP BY title)""", (project,project))}
         prev = st.selectbox("Edit", [None, *latest], format_func=lambda i: "New page" if not i else latest[i]["title"])
@@ -41,7 +44,7 @@ async def run():
                 except ValueError as error:
                     st.error(str(error))
         st.subheader("Evidence graph")
-        st.caption("R = run, D = decision, P = page. Historical and withdrawn records remain visible.")
+        st.caption("R = run, D = decision, P = page, V = objective ruling. Historical and withdrawn records remain visible.")
         nodes = {r["node"]: r["label"] for r in db.execute("SELECT * FROM nodes WHERE project=?", (project,))}
         if not nodes:
             return
@@ -61,6 +64,7 @@ async def run():
             st.text(n + " · " + nodes[n])
         if links:
             st.dataframe(links)
-        table, key = {"R": ("runs", "id"), "P": ("pages", "id"), "D": ("reviews", "seq")}[focus[0]]
+        table, key = {"R": ("runs", "id"), "P": ("pages", "id"), "D": ("reviews", "seq"),
+                      "V": ("rulings", "id")}[focus[0]]
         record = dict(db.execute(f"SELECT * FROM {table} WHERE {key}=?", (int(focus[1:]),)).fetchone())
         st.json(record)
